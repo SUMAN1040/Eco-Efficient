@@ -257,7 +257,7 @@ Exact JSON format:
 }`;
 
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -278,7 +278,8 @@ Exact JSON format:
         generationConfig: {
           temperature: 0.1,
           topP: 0.95,
-          maxOutputTokens: 1024
+          maxOutputTokens: 2048,
+          response_mime_type: 'application/json'
         }
       })
     }
@@ -331,35 +332,31 @@ Exact JSON format:
     color: theme.color,
     bgColor: theme.bgColor,
     borderColor: theme.borderColor,
-    engine: 'Google Gemini 1.5 Flash Vision',
+    engine: 'Google Gemini Flash Vision',
     scanId: 'ECO-GEMINI-' + Math.floor(100000 + Math.random() * 900000)
   };
 };
 
 // 3. Unified Hybrid Analyzer
-export const runHybridWasteScan = async (imageSource, apiKey = null) => {
-  // If user provided a Gemini API Key, try Gemini Vision first
-  if (apiKey && apiKey.trim().length > 10) {
-    try {
-      let base64 = typeof imageSource === 'string' ? imageSource : null;
-      if (!base64 && imageSource) {
-        // Convert canvas / img element to base64
-        const canvas = document.createElement('canvas');
-        canvas.width = imageSource.videoWidth || imageSource.naturalWidth || imageSource.width || 640;
-        canvas.height = imageSource.videoHeight || imageSource.naturalHeight || imageSource.height || 480;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(imageSource, 0, 0, canvas.width, canvas.height);
-        base64 = canvas.toDataURL('image/jpeg', 0.9);
-      }
-      if (base64) {
-        return await classifyWithGeminiVision(base64, apiKey.trim());
-      }
-    } catch (geminiErr) {
-      console.warn('Gemini Vision failed, seamlessly falling back to MobileNet on-device model:', geminiErr);
+export const runHybridWasteScan = async (imageSource, apiKey = null, preferredEngine = 'gemini') => {
+  // If user selected Gemini and provided an API key, run Gemini Vision directly
+  if (preferredEngine === 'gemini' && apiKey && apiKey.trim().length > 10) {
+    let base64 = typeof imageSource === 'string' ? imageSource : null;
+    if (!base64 && imageSource) {
+      // Convert canvas / img element to base64
+      const canvas = document.createElement('canvas');
+      canvas.width = imageSource.videoWidth || imageSource.naturalWidth || imageSource.width || 640;
+      canvas.height = imageSource.videoHeight || imageSource.naturalHeight || imageSource.height || 480;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(imageSource, 0, 0, canvas.width, canvas.height);
+      base64 = canvas.toDataURL('image/jpeg', 0.9);
+    }
+    if (base64) {
+      return await classifyWithGeminiVision(base64, apiKey.trim());
     }
   }
 
-  // Fallback / Default: Real On-Device MobileNet (analyzes real image pixels)
+  // If MobileNet or no key provided:
   let imgElement = imageSource;
   if (typeof imageSource === 'string') {
     imgElement = await new Promise((resolve, reject) => {

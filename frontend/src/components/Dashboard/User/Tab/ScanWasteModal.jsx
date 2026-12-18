@@ -51,9 +51,10 @@ const ScanWasteModal = ({ show, onClose, onWasteLogged }) => {
   const [scanError, setScanError] = useState(null);
 
   // AI Engine settings: reads environment variable or user-provided key
-  const [geminiApiKey, setGeminiApiKey] = useState(import.meta.env.VITE_GEMINI_API_KEY || '');
+  const envKey = (import.meta.env.VITE_GEMINI_API_KEY || '').trim();
+  const [geminiApiKey, setGeminiApiKey] = useState(envKey);
   const [showKeyInput, setShowKeyInput] = useState(false);
-  const [engineMode, setEngineMode] = useState(geminiApiKey ? 'gemini' : 'mobilenet');
+  const [engineMode, setEngineMode] = useState(envKey ? 'gemini' : 'mobilenet');
 
   const videoRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -207,7 +208,7 @@ const ScanWasteModal = ({ show, onClose, onWasteLogged }) => {
         };
       } else {
         // Run full pixel inspection through TensorFlow.js MobileNet or Gemini Vision
-        scanData = await runHybridWasteScan(imageSrc, activeKey);
+        scanData = await runHybridWasteScan(imageSrc, activeKey, engineMode);
       }
 
       // Complete progress smoothly
